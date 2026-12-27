@@ -74,8 +74,9 @@ of any other project.
 ```sh
 # From the repository root with the prepared, bootstrapped source present:
 python3 catbrowser/scripts/apply_overlay.py apply
+# Incremental build; reuses obj-x86_64-pc-linux-gnu and picks safe job count:
+catbrowser/scripts/build_local.sh
 cd librewolf-162.0.1-1
-./mach build --jobs 1
 ./mach package
 cd ..
 python3 catbrowser/scripts/pack_appimage.py
@@ -83,7 +84,10 @@ python3 catbrowser/scripts/pack_appimage.py
 python3 catbrowser/scripts/apply_overlay.py rollback
 ```
 
-Use `--jobs 1` on memory-constrained machines (8 GiB class systems); the
+`build_local.sh` reuses the existing object directory, so follow-up builds
+only recompile changed files. It picks jobs from available RAM/swap (with
+Cargo jobs capped separately) and accepts `JOBS=N` or `CARGO_BUILD_JOBS=N`
+overrides. On memory-constrained machines, set `JOBS=1` explicitly. The
 build config also disables debug symbols for that reason while keeping
 optimized code. The prepared source is ignored by git; the repository's
 tracked upstream files are not modified.
