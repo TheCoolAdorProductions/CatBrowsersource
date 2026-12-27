@@ -1,0 +1,83 @@
+name: Baseline LibreWolf build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baseline-librewolf-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    name: Build unmodified LibreWolf 162.0.1-1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf /opt/az
+          sudo apt-get clean
+          docker system prune -af --volumes || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update
+          sudo apt-get install -y \
+            ca-certificates \
+            curl \
+            gpg \
+            make \
+            patch
+
+      - name: Prepare patched LibreWolf source and bootstrap toolchain
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: make bootstrap
+
+      - name: Disable debug symbols for the CI runner
+        run: |
+          printf '\nac_add_options --disable-debug-symbols\n' >> librewolf-162.0.1-1/mozconfig
+
+      - name: Build upstream LibreWolf
+        run: |
+          cd librewolf-162.0.1-1
+          ./mach build --jobs 2
+
+      - name: Verify baseline build output
+        run: |
+          OBJ=librewolf-162.0.1-1/obj-x86_64-pc-linux-gnu
+          BIN="$OBJ/dist/bin/librewolf"
+          test -x "$BIN"
+          VERSION_OUT="$(timeout 60 env MOZ_HEADLESS=1 "$BIN" --version 2>&1)"
+          printf '%s\n' "$VERSION_OUT"
+          printf '%s\n' "$VERSION_OUT" | grep -q 'LibreWolf 162\.0\.1'
+          grep -q 'MOZ_REQUIRE_SIGNING: false' "$OBJ/dist/bin/modules/AppConstants.sys.mjs"
+          grep -q 'MOZ_APP_NAME: "librewolf"' "$OBJ/dist/bin/modules/AppConstants.sys.mjs"
+          grep -q '^Name=LibreWolf$' "$OBJ/build/application.ini"
+          grep -q '^Vendor=Mozilla$' "$OBJ/build/application.ini"
+          echo "Baseline LibreWolf build verified"
+
+      - name: Upload baseline build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-librewolf-build-logs
+          path: |
+            librewolf-162.0.1-1/obj-x86_64-pc-linux-gnu/.mozbuild/logs/build/
+          if-no-files-found: warn
+          retention-days: 7

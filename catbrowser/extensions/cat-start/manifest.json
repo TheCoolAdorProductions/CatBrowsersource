@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Cat Start",
+  "version": "1.0.0",
+  "description": "Cat Browser start page with a clock, search, and an offline Pong game.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cat-start@catbrowser.invalid",
+      "strict_min_version": "140.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": ["search"],
+  "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Pong vs. the Cat Bot — Cat Browser</title>
+    <link rel="stylesheet" href="pong.css" />
+    <script src="pong.js" defer></script>
+  </head>
+  <body>
+    <main class="pong-shell">
+      <header class="pong-header">
+        <a class="back-link" href="newtab.html" data-testid="back-to-start">
+          <span aria-hidden="true">←</span> Start page
+        </a>
+        <div class="offline-badge"><span class="dot" aria-hidden="true"></span> Offline game</div>
+      </header>
+
+      <section class="hero" aria-labelledby="pong-title">
+        <p class="eyebrow">Cat Browser arcade</p>
+        <h1 id="pong-title">Pong <span>vs. the Cat Bot</span></h1>
+        <p class="subtitle">
+          Move with your mouse, touch, or <kbd>W</kbd>/<kbd>S</kbd> and the arrow keys.
+          First to 7 wins.
+        </p>
+      </section>
+
+      <section class="scoreboard" aria-label="Score">
+        <div class="score-side player-score">
+          <span class="score-label">You</span>
+          <strong data-testid="score-player" id="score-player" aria-live="polite">0</strong>
+        </div>
+        <div class="score-status">
+          <span id="phase-label" data-testid="phase-label">Ready when you are</span>
+          <span class="serve-hint">First to 7</span>
+        </div>
+        <div class="score-side bot-score">
+          <span class="score-label">Cat Bot</span>
+          <strong data-testid="score-bot" id="score-bot" aria-live="polite">0</strong>
+        </div>
+      </section>
+
+      <section class="arena-card">
+        <div class="arena-wrap">
+          <canvas
+            id="pong-canvas"
+            data-testid="pong-canvas"
+            width="800"
+            height="500"
+            tabindex="0"
+            aria-label="Pong court. Move your paddle with the mouse, touch, W/S keys, or arrow keys."
+          ></canvas>
+
+          <div id="overlay" class="overlay" data-testid="overlay">
+            <p id="overlay-kicker" class="overlay-kicker">Cat Bot is waiting</p>
+            <h2 id="overlay-title">Ready for a rally?</h2>
+            <p id="overlay-text">
+              Defend the left side. The Cat Bot guards the right. Everything here runs locally.
+            </p>
+            <button id="overlay-button" class="button button-primary" data-testid="overlay-button" type="button">
+              Start match
+            </button>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="pause-button" class="button" data-testid="pause-button" type="button" disabled>
+            Pause
+          </button>
+          <button id="restart-button" class="button" data-testid="restart-button" type="button">
+            Restart
+          </button>
+          <p class="control-hint"><kbd>Space</kbd> start / pause <span aria-hidden="true">·</span> <kbd>R</kbd> restart</p>
+        </div>
+      </section>
+
+      <footer class="pong-footer">
+        <span>No connection, no remote assets, no scores sent anywhere.</span>
+      </footer>
+    </main>
+  </body>
+</html>

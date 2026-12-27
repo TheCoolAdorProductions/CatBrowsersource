@@ -1,0 +1,218 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:root {
+  color-scheme: dark;
+  --bg: #0d1023;
+  --panel: #151a36;
+  --ink: #f8f3e9;
+  --muted: #aeb6d8;
+  --faint: #7f88af;
+  --accent: #ffb454;
+  --line: rgba(160, 170, 220, 0.22);
+  --ok: #82e6b6;
+  --error: #ff9d9d;
+  font-family: system-ui, -apple-system, "Segoe UI", Cantarell, Ubuntu, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+body {
+  width: 350px;
+  color: var(--ink);
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+}
+
+.popup-header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.popup-header img {
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+#site-label {
+  max-width: 250px;
+  margin: 0.2rem 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+#tools[hidden] {
+  display: none;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+textarea {
+  width: 100%;
+  min-height: 8.2rem;
+  resize: vertical;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  outline: none;
+  color: var(--ink);
+  background: rgba(8, 10, 25, 0.66);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+textarea::placeholder {
+  color: #7580aa;
+}
+
+textarea:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 180, 84, 0.16);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.hint {
+  color: var(--faint);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.button {
+  padding: 0.58rem 0.95rem;
+  border: 0;
+  border-radius: 0.7rem;
+  color: #24180a;
+  background: linear-gradient(135deg, #ffd08a, var(--accent));
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(255, 180, 84, 0.2);
+}
+
+.button:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.button:focus-visible {
+  outline: 3px solid #fff3dd;
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgba(21, 26, 54, 0.76);
+  cursor: pointer;
+}
+
+.toggle-row strong {
+  display: block;
+  margin-bottom: 0.18rem;
+  font-size: 0.84rem;
+}
+
+.toggle-help {
+  display: block;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.toggle-row input {
+  flex: 0 0 auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.12rem 0 0;
+  accent-color: var(--accent);
+}
+
+.status {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--ok);
+  font-size: 0.78rem;
+}
+
+.status[data-tone="error"] {
+  color: var(--error);
+}
+
+.status[data-tone="info"] {
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0;
+  padding: 0.8rem 0.85rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.8rem;
+  color: var(--muted);
+  background: rgba(21, 26, 54, 0.7);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.popup-footer {
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}

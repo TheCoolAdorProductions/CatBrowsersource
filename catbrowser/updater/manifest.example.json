@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "product": "Cat Browser",
+  "version": "162.0.2-1",
+  "sequence": 2,
+  "filename": "CatBrowser-162.0.2-1-x86_64.AppImage",
+  "url": "https://github.com/OWNER/REPO/releases/download/v162.0.2-1/CatBrowser-162.0.2-1-x86_64.AppImage",
+  "size": 123456789,
+  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+}

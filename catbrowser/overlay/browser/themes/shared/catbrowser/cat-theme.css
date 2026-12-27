@@ -1,0 +1,107 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Cat Browser dark palette and rounded tabs. This only paints the default
+ * theme's dark appearance; user-installed themes and high-contrast/forced
+ * colour modes keep their own colours. */
+
+@media not (forced-colors) {
+  @media not (prefers-contrast) {
+    @media (prefers-color-scheme: dark) {
+      :root:not([lwtheme]) {
+        --catbrowser-frame: #14111f;
+        --catbrowser-toolbar: #1d1830;
+        --catbrowser-raised: #2a2344;
+        --catbrowser-tab-selected: #3a2e59;
+        --catbrowser-input: #110e1c;
+        --catbrowser-input-hover: #181426;
+        --catbrowser-border: rgba(183, 156, 255, 0.24);
+        --catbrowser-accent: #ffb454;
+        --catbrowser-text: #f4f0ff;
+        --catbrowser-muted: #b9b0d6;
+
+        --toolbox-background-color: var(--catbrowser-frame);
+        --toolbox-text-color: var(--catbrowser-text);
+        --toolbar-background-color: var(--catbrowser-toolbar);
+        --toolbar-text-color: var(--catbrowser-text);
+        --toolbarbutton-background-color: transparent;
+        --toolbarbutton-background-color-hover: rgba(183, 156, 255, 0.16);
+        --toolbarbutton-background-color-active: rgba(183, 156, 255, 0.26);
+        --toolbarbutton-border-radius: 10px;
+
+        --panel-background-color: var(--catbrowser-toolbar);
+        --popup-background-color: var(--catbrowser-toolbar);
+        --sidebar-background-color: var(--catbrowser-frame);
+
+        --toolbar-field-background-color: var(--catbrowser-input);
+        --toolbar-field-background-color-focus: var(--catbrowser-input-hover);
+        --toolbar-field-border-color: var(--catbrowser-border);
+        --toolbar-field-border-color-focus: var(--catbrowser-accent);
+        --toolbar-field-text-color: var(--catbrowser-text);
+        --toolbar-field-text-color-focus: var(--catbrowser-text);
+
+        --tab-background-color: transparent;
+        --tab-background-color-hover: rgba(183, 156, 255, 0.14);
+        --tab-background-color-selected: var(--catbrowser-tab-selected);
+        --tab-border-radius: 12px;
+        --tab-border: 1px solid transparent;
+        --tab-border-color: transparent;
+        --tab-border-color-hover: rgba(255, 180, 84, 0.38);
+        --tab-border-color-selected: rgba(255, 180, 84, 0.55);
+        --tab-border-color-selected-leading: #b79cff;
+        --tab-border-color-selected-trailing: #ffb454;
+        --tab-box-shadow-selected: 0 4px 14px rgba(0, 0, 0, 0.32);
+        --tab-outline-offset: -1px;
+        --tab-text-color: #d7ceff;
+        --tab-text-color-hover: #fffaff;
+        --tab-text-color-selected: #fff8ef;
+        --tab-selected-color-scheme: dark;
+
+        --urlbar-box-background-color: rgba(183, 156, 255, 0.14);
+        --urlbar-box-background-color-hover: rgba(183, 156, 255, 0.22);
+        --urlbar-box-background-color-active: rgba(183, 156, 255, 0.3);
+        --urlbar-icon-fill-opacity: 0.88;
+
+        --focus-outline-color: var(--catbrowser-accent);
+      }
+
+      :root:not([lwtheme]) #navigator-toolbox {
+        background-color: var(--catbrowser-frame);
+        color: var(--catbrowser-text);
+        border-bottom-color: var(--catbrowser-border);
+      }
+
+      :root:not([lwtheme]) #TabsToolbar,
+      :root:not([lwtheme]) #nav-bar {
+        background-color: var(--catbrowser-toolbar);
+        color: var(--catbrowser-text);
+      }
+
+      :root:not([lwtheme]) #PersonalToolbar {
+        background-color: var(--catbrowser-frame);
+        color: var(--catbrowser-text);
+      }
+
+      :root:not([lwtheme]) #urlbar > #urlbar-background {
+        background-color: var(--catbrowser-input);
+        border-color: var(--catbrowser-border);
+      }
+
+      :root:not([lwtheme]) #urlbar:hover > #urlbar-background {
+        background-color: var(--catbrowser-input-hover);
+      }
+
+      :root:not([lwtheme]) #urlbar[focused="true"] > #urlbar-background,
+      :root:not([lwtheme]) #urlbar:focus-within > #urlbar-background {
+        border-color: var(--catbrowser-accent);
+        box-shadow: 0 0 0 2px rgba(255, 180, 84, 0.22);
+      }
+
+      :root:not([lwtheme]) #urlbar-input::placeholder {
+        color: var(--catbrowser-muted);
+        opacity: 1;
+      }
+    }
+  }
+}

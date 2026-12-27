@@ -1,0 +1,228 @@
+name: Cat Browser checks and Linux AppImage
+
+on:
+  push:
+    branches:
+      - catbrowser
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catbrowser-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Static checks and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-cryptography
+
+      - name: Overlay transaction tests
+        run: python3 -m unittest discover -s catbrowser/tests -v
+
+      - name: Updater tests
+        run: python3 -m unittest discover -s catbrowser/updater/tests -v
+
+      - name: Validate manifests, Python and extension JavaScript
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          paths = [
+              Path("catbrowser/overlay/browser/extensions/cat-start/extension/manifest.json"),
+              Path("catbrowser/overlay/browser/extensions/cat-tools/extension/manifest.json"),
+              Path("catbrowser/extensions/cat-start/manifest.json"),
+              Path("catbrowser/extensions/cat-tools/manifest.json"),
+              Path("catbrowser/overlay/lw/policies.json"),
+              Path("catbrowser/updater/manifest.example.json"),
+          ]
+          for path in paths:
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"ok: {path}")
+          PY
+          python3 -m py_compile \
+            catbrowser/scripts/apply_overlay.py \
+            catbrowser/scripts/pack_appimage.py \
+            catbrowser/updater/catbrowser_update.py \
+            catbrowser/tests/runtime_smoke.py
+          for file in \
+            catbrowser/overlay/browser/extensions/cat-start/extension/*.js \
+            catbrowser/overlay/browser/extensions/cat-tools/extension/*.js \
+            catbrowser/extensions/cat-start/*.js \
+            catbrowser/extensions/cat-tools/*.js; do
+            node --check "$file"
+          done
+
+  appimage:
+    name: Build browser and Cat Browser AppImage
+    # Builds are expensive, so run them only for manual dispatches or version
+    # tags (release job publishes tagged builds). Pushes/PRs run checks only.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf /opt/az
+          sudo apt-get clean
+          docker system prune -af --volumes || true
+          df -h
+
+      - name: Install build and packaging dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update
+          sudo apt-get install -y \
+            ca-certificates \
+            curl \
+            desktop-file-utils \
+            gpg \
+            libfuse2t64 \
+            make \
+            patch \
+            python3-cryptography \
+            squashfs-tools
+
+      - name: Install appimagetool
+        run: |
+          curl -fL --retry 3 \
+            -o /usr/local/bin/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /usr/local/bin/appimagetool
+          APPIMAGE_EXTRACT_AND_RUN=1 /usr/local/bin/appimagetool --version
+
+      - name: Prepare patched LibreWolf source and bootstrap toolchain
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: make bootstrap
+
+      - name: Apply Cat Browser overlay
+        run: python3 catbrowser/scripts/apply_overlay.py apply
+
+      - name: Build Cat Browser
+        run: |
+          cd librewolf-162.0.1-1
+          ./mach build --jobs 2
+
+      - name: Verify compiled Cat Browser binary
+        run: |
+          BIN=librewolf-162.0.1-1/obj-x86_64-pc-linux-gnu/dist/bin/catbrowser
+          test -x "$BIN"
+          VERSION_OUT="$(timeout 60 env MOZ_HEADLESS=1 "$BIN" --version 2>&1)"
+          printf '%s\n' "$VERSION_OUT"
+          printf '%s\n' "$VERSION_OUT" | grep -Eq 'Cat Browser|162\.0\.1'
+
+      - name: Runtime smoke test
+        run: python3 catbrowser/tests/runtime_smoke.py librewolf-162.0.1-1/obj-x86_64-pc-linux-gnu/dist/bin/catbrowser
+
+      - name: Build AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          python3 catbrowser/scripts/pack_appimage.py
+          cd catbrowser/output
+          sha256sum CatBrowser-*.AppImage > SHA256SUMS
+          cat SHA256SUMS
+          ./CatBrowser-*.AppImage --version
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CatBrowser-AppImage-x86_64
+          path: |
+            catbrowser/output/CatBrowser-*.AppImage
+            catbrowser/output/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Attach AppImage and update manifest to GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: appimage
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download AppImage artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: CatBrowser-AppImage-x86_64
+          path: dist
+
+      - name: Generate update manifest
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          SEQUENCE: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          repo = os.environ["REPO"]
+          version = tag[1:] if tag.startswith("v") else tag
+          assets = sorted(
+              p for p in Path("dist").iterdir()
+              if p.name.startswith("CatBrowser-") and p.name.endswith(".AppImage")
+          )
+          if len(assets) != 1:
+              raise SystemExit(f"expected one AppImage in dist, found: {[p.name for p in assets]}")
+          asset = assets[0]
+          expected_name = f"CatBrowser-{version}-x86_64.AppImage"
+          if asset.name != expected_name:
+              raise SystemExit(f"tag {tag} does not match AppImage asset {asset.name}")
+          manifest = {
+              "schema": 1,
+              "product": "Cat Browser",
+              "version": version,
+              "sequence": int(os.environ["SEQUENCE"]),
+              "filename": asset.name,
+              "url": f"https://github.com/{repo}/releases/download/{tag}/{asset.name}",
+              "size": asset.stat().st_size,
+              "sha256": hashlib.sha256(asset.read_bytes()).hexdigest(),
+          }
+          Path("dist/manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Publish GitHub release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Cat Browser $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" dist/* --clobber

@@ -1,0 +1,47 @@
+<!doctype html>
+
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src chrome:; style-src chrome:; script-src chrome:; object-src 'none'"
+    />
+    <title data-l10n-id="about-catbrowser-title"></title>
+    <link rel="stylesheet" href="chrome://global/content/aboutCatBrowser.css" />
+    <link rel="localization" href="toolkit/about/aboutCatBrowser.ftl" />
+    <script src="chrome://global/content/aboutCatBrowser.js" defer></script>
+  </head>
+
+  <body>
+    <main>
+      <header class="hero">
+        <img src="chrome://branding/content/about-logo.svg" alt="" />
+        <div>
+          <h1 data-l10n-id="about-catbrowser-heading"></h1>
+          <p class="tagline" data-l10n-id="about-catbrowser-tagline"></p>
+          <p class="version" id="version" data-l10n-id="about-catbrowser-version" data-l10n-args='{"version": ""}'></p>
+        </div>
+      </header>
+
+      <section>
+        <h2 data-l10n-id="about-catbrowser-credits-heading"></h2>
+        <p data-l10n-id="about-catbrowser-credits-librewolf"></p>
+        <p data-l10n-id="about-catbrowser-credits-mozilla"></p>
+        <p data-l10n-id="about-catbrowser-credits-ubo"></p>
+        <p class="notice" data-l10n-id="about-catbrowser-non-affiliation"></p>
+      </section>
+
+      <section>
+        <h2 data-l10n-id="about-catbrowser-licenses-heading"></h2>
+        <p data-l10n-id="about-catbrowser-license-mpl"></p>
+        <p data-l10n-id="about-catbrowser-license-third-party"></p>
+        <p data-l10n-id="about-catbrowser-license-custom"></p>
+      </section>
+    </main>
+  </body>
+</html>

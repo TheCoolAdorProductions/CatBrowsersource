@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Cat Browser Start</title>
+    <link rel="stylesheet" href="newtab.css" />
+    <script src="newtab.js" defer></script>
+  </head>
+  <body>
+    <div class="glow glow-one" aria-hidden="true"></div>
+    <div class="glow glow-two" aria-hidden="true"></div>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="icons/icon-96.png" width="36" height="36" alt="" />
+          <span>Cat Browser</span>
+        </div>
+        <span class="offline-pill">Start page · works offline</span>
+      </header>
+
+      <section class="hero" aria-labelledby="clock-heading">
+        <h1 id="clock-heading" class="sr-only">Cat Browser start page</h1>
+        <div class="clock" aria-live="off">
+          <span id="clock-time" data-testid="clock-time">--:--</span>
+          <span id="clock-seconds" data-testid="clock-seconds" aria-hidden="true">--</span>
+        </div>
+        <p id="clock-date" class="date" data-testid="clock-date">Loading date…</p>
+      </section>
+
+      <section class="search-card" aria-label="Search">
+        <form id="search-form" class="search-form" role="search" novalidate>
+          <label class="sr-only" for="search-input">Search the web</label>
+          <input
+            id="search-input"
+            data-testid="search-input"
+            name="q"
+            type="search"
+            inputmode="search"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Search the web with your default search engine"
+            aria-describedby="search-status"
+          />
+          <button id="search-button" data-testid="search-button" type="submit">
+            Search
+          </button>
+        </form>
+        <p id="search-status" class="search-status" role="status" data-testid="search-status"></p>
+      </section>
+
+      <section class="cards" aria-label="Offline extras">
+        <a class="card pong-card" href="pong.html" data-testid="pong-link">
+          <img src="icons/pong.svg" width="56" height="56" alt="" />
+          <span class="card-copy">
+            <strong>Play Pong</strong>
+            <span>Take on the Cat bot — no connection needed.</span>
+          </span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </a>
+        <div class="card tip-card">
+          <span class="card-copy">
+            <strong>Site notes &amp; ad hiding</strong>
+            <span>Use the Cat Tools button in the toolbar on any website.</span>
+          </span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>Local start page</span>
+        <span aria-hidden="true">•</span>
+        <span>No trackers, no feed, no network calls</span>
+      </footer>
+    </main>
+  </body>
+</html>

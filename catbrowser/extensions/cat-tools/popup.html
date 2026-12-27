@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Cat Tools</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup-header">
+        <img src="icons/icon-48.png" width="36" height="36" alt="" />
+        <div>
+          <h1>Cat Tools</h1>
+          <p id="site-label" data-testid="site-label">Checking this page…</p>
+        </div>
+      </header>
+
+      <p id="unsupported" class="notice" data-testid="unsupported" hidden>
+        Site notes and ad hiding are available on <strong>http</strong> and <strong>https</strong> pages.
+      </p>
+
+      <section id="tools" aria-label="Tools for this site">
+        <label class="field-label" for="site-note">Private note for this site</label>
+        <textarea
+          id="site-note"
+          data-testid="site-note"
+          rows="6"
+          maxlength="4000"
+          spellcheck="true"
+          placeholder="Jot down reminders, account details hints, or anything you want to remember here. Notes stay on this device."
+        ></textarea>
+        <div class="row note-row">
+          <span id="note-count" class="hint" data-testid="note-count">0 / 4000</span>
+          <button id="save-note" class="button button-primary" data-testid="save-note" type="button">
+            Save note
+          </button>
+        </div>
+
+        <label class="toggle-row" for="hide-ads">
+          <span>
+            <strong>Hide common ad containers</strong>
+            <span class="toggle-help">Conservative cosmetic hiding on this site. uBlock Origin stays in charge of network blocking.</span>
+          </span>
+          <input id="hide-ads" data-testid="hide-ads" type="checkbox" checked />
+        </label>
+
+        <p id="status" class="status" data-testid="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <footer class="popup-footer">
+        Notes and preferences are stored locally in Cat Browser.
+      </footer>
+    </main>
+  </body>
+</html>

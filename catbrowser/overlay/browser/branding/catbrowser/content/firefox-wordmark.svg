@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="350" height="58" viewBox="0 0 350 58">
+  <g transform="translate(0 8)">
+    <rect width="42" height="42" rx="10" fill="context-fill"/>
+    <path d="M8 20 11 6 20 13ZM34 20 31 6 22 13Z" fill="context-fill"/>
+    <ellipse cx="21" cy="26" rx="14" ry="11" fill="context-fill"/>
+    <circle cx="15" cy="24" r="2.5" fill="context-fill" fill-opacity=".35"/>
+    <circle cx="27" cy="24" r="2.5" fill="context-fill" fill-opacity=".35"/>
+  </g>
+  <text x="52" y="38" font-family="system-ui, 'Segoe UI', 'Liberation Sans', sans-serif" font-size="29" font-weight="700" letter-spacing="-.4" fill="context-fill">Cat Browser</text>
+</svg>
