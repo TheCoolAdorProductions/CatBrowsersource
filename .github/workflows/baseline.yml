@@ -2,6 +2,11 @@ name: Baseline LibreWolf build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/baseline.yml"
 
 permissions:
   contents: read
