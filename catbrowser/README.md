@@ -44,7 +44,9 @@ of any other project.
   signing key required; releases are built and published by GitHub Actions.
 - `catbrowser/tests/` — overlay transaction and runtime smoke tests.
 - `.github/workflows/catbrowser.yml` — static checks, release AppImage build
-  and GitHub Releases publishing on version tags.
+  with compiled-object caching for fast incremental rebuilds, and GitHub
+  Releases publishing on version tags. Set the repository variable
+  `CATBROWSER_RUNNER` to a larger runner label for faster first-time builds.
 - `.github/workflows/baseline.yml` — manual-dispatch unmodified LibreWolf
   baseline build and verification, with build logs uploaded for evidence.
 

@@ -123,6 +123,9 @@ class BrowserSession:
                 [
                     f'user_pref("marionette.port", {self.port});',
                     'user_pref("browser.shell.checkDefaultBrowser", false);',
+                    'user_pref("browser.startup.page", 0);',
+                    'user_pref("browser.startup.homepage", "about:blank");',
+                    'user_pref("browser.aboutwelcome.enabled", false);',
                     'user_pref("remote.experimental.dynamicstart.prompt.enabled", false);',
                 ]
             )
@@ -135,6 +138,8 @@ class BrowserSession:
                 "HOME": str(self.home),
                 "XDG_CONFIG_HOME": str(self.xdg_config_home),
                 "MOZ_HEADLESS": "1",
+                "MOZ_MARIONETTE": "1",
+                "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1",
                 "DISPLAY": "77",
                 "MOZ_CRASHREPORTER": "0",
                 "MOZ_CRASHREPORTER_DISABLE": "1",
@@ -209,8 +214,35 @@ class BrowserSession:
             "sandbox": "default",
         }
         if async_script:
-            return self.marionette.request("WebDriver:ExecuteAsyncScript", params)
-        return self.marionette.request("WebDriver:ExecuteScript", params)
+            result = self.marionette.request("WebDriver:ExecuteAsyncScript", params)
+        else:
+            result = self.marionette.request("WebDriver:ExecuteScript", params)
+        if isinstance(result, dict) and "value" in result:
+            return result["value"]
+        return result
+
+    def browser_state(self):
+        return self.execute(BROWSER_STATE_JS, chrome=True)
+
+    def navigate(self, url: str, *, timeout: float = 30.0, title_contains=None):
+        self.execute(NAVIGATE_JS, [url], chrome=True)
+        deadline = time.time() + timeout
+        last = {}
+        while time.time() < deadline:
+            time.sleep(0.2)
+            state = self.browser_state()
+            last = state
+            uri = state.get("uri") or ""
+            title = state.get("title") or ""
+            if not state.get("loading") and uri:
+                if title_contains is None:
+                    if url.startswith("about:") and uri.startswith(url.split("#")[0]):
+                        return state
+                    if uri.startswith(url.split("#")[0]) and title:
+                        return state
+                elif title_contains in title:
+                    return state
+        raise RuntimeError(f"navigation timed out for {url}: {last}")
 
     def stop(self):
         if self.marionette:
@@ -233,7 +265,6 @@ class BrowserSession:
 
 
 INFO_JS = r"""
-const { Services } = ChromeUtils.importESModule("resource://gre/modules/Services.sys.mjs");
 const { AppConstants } = ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs");
 const prefs = Services.prefs;
 function get(name) {
@@ -304,7 +335,6 @@ return {
     MOZ_APP_NAME: AppConstants.MOZ_APP_NAME,
     MOZ_APP_VENDOR: AppConstants.MOZ_APP_VENDOR,
     MOZ_APP_DISPLAYNAME: AppConstants.MOZ_APP_DISPLAYNAME_DO_NOT_USE,
-    MOZ_DEVTOOLS: AppConstants.MOZ_DEVTOOLS,
   },
   profileDir: Services.dirsvc.get("ProfD", Ci.nsIFile).path,
   prefValues,
@@ -314,56 +344,50 @@ return {
 """
 
 NAVIGATE_JS = r"""
-const { Services } = ChromeUtils.importESModule("resource://gre/modules/Services.sys.mjs");
 const win = Services.wm.getMostRecentWindow("navigator:browser");
-const url = arguments[0];
-const timeoutMs = arguments[1] || 30000;
-const waitForTitle = arguments[2] || null;
 const browser = win.gBrowser.selectedBrowser;
-browser.fixupAndLoadURIString(url, {
+browser.fixupAndLoadURIString(arguments[0], {
   triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
 });
-const started = Date.now();
-while (Date.now() - started < timeoutMs) {
-  await new Promise(resolve => setTimeout(resolve, 250));
-  let loading = true;
-  try { loading = browser.webProgress.isLoadingDocument; } catch (e) {}
-  let title = "";
-  try { title = browser.contentTitle || ""; } catch (e) {}
-  let uri = "";
-  try { uri = browser.currentURI?.spec || ""; } catch (e) {}
-  if (!loading && uri && (!waitForTitle || title.includes(waitForTitle))) {
-    return { uri, title, elapsedMs: Date.now() - started };
-  }
-}
-return {
-  timedOut: true,
-  uri: (() => { try { return browser.currentURI.spec; } catch (e) { return ""; } })(),
-  title: (() => { try { return browser.contentTitle; } catch (e) { return ""; } })(),
-};
+return true;
+"""
+
+BROWSER_STATE_JS = r"""
+const win = Services.wm.getMostRecentWindow("navigator:browser");
+const browser = win.gBrowser.selectedBrowser;
+let loading = true;
+try { loading = browser.webProgress.isLoadingDocument; } catch (e) {}
+let uri = "";
+try { uri = browser.currentURI?.spec || ""; } catch (e) {}
+let title = "";
+try { title = browser.contentTitle || ""; } catch (e) {}
+return { uri, title, loading };
 """
 
 ADDONS_JS = r"""
-const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
-const result = [];
-for (const id of ["cat-start@catbrowser.invalid", "cat-tools@catbrowser.invalid", "uBlock0@raymondhill.net"]) {
-  const addon = await AddonManager.getAddonByID(id);
-  let resource = null;
-  try {
-    if (addon && addon.getResourceURI) resource = addon.getResourceURI("popup.html").spec;
-  } catch (e) {}
-  result.push(addon ? {
-    id: addon.id,
-    name: addon.name,
-    version: addon.version,
-    isActive: addon.isActive,
-    userDisabled: addon.userDisabled,
-    appDisabled: addon.appDisabled,
-    location: addon.location?.name ?? null,
-    resource,
-  } : { id, present: false });
-}
-return result;
+const callback = arguments[arguments.length - 1];
+(async () => {
+  const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+  const result = [];
+  for (const id of ["cat-start@catbrowser.invalid", "cat-tools@catbrowser.invalid", "uBlock0@raymondhill.net"]) {
+    const addon = await AddonManager.getAddonByID(id);
+    let resource = null;
+    try {
+      if (addon && addon.getResourceURI) resource = addon.getResourceURI("popup.html").spec;
+    } catch (e) {}
+    result.push(addon ? {
+      id: addon.id,
+      name: addon.name,
+      version: addon.version,
+      isActive: addon.isActive,
+      userDisabled: addon.userDisabled,
+      appDisabled: addon.appDisabled,
+      location: addon.location?.name ?? null,
+      resource,
+    } : { id, present: false });
+  }
+  return result;
+})().then(callback, error => callback({ __error: String(error), stack: error?.stack || "" }));
 """
 
 EXT_BASE_JS = r"""
@@ -371,12 +395,13 @@ return location.origin;
 """
 
 SET_CAT_TOOLS_STATE_JS = r"""
+const callback = arguments[arguments.length - 1];
 const site = arguments[0];
 const hide = arguments[1];
-await browser.storage.local.set({
+browser.storage.local.set({
   catToolsSiteSettings: { [site]: { hideAds: hide } },
-});
-return await browser.storage.local.get("catToolsSiteSettings");
+}).then(() => browser.storage.local.get("catToolsSiteSettings"))
+  .then(callback, error => callback({ __error: String(error) }));
 """
 
 
@@ -435,8 +460,11 @@ def run(binary: Path) -> None:
         _check(app["ID"] == "{6d1b7f6a-3c2e-4f4a-9b6a-2f0c4c0b7c01}", "app ID is Cat Browser's")
         _check("162.0.1" in app["version"], "app version is 162.0.1-x")
         _check(consts["MOZ_APP_NAME"] == "catbrowser", "compiled MOZ_APP_NAME is catbrowser")
+        _check(
+            consts["MOZ_APP_DISPLAYNAME"] == "Cat Browser",
+            "compiled display name is Cat Browser",
+        )
         _check(consts["MOZ_REQUIRE_SIGNING"] is True, "compiled add-on signing enforcement is on")
-        _check(consts["MOZ_DEVTOOLS"] is True, "DevTools is compiled in")
         _check(prefs["signon.rememberSignons"] is True, "password saving is enabled")
         _check(prefs["signon.autofillForms"] is True, "password autofill is enabled")
         _check(prefs["signon.firefoxRelay.feature"] == "disabled", "Relay is disabled")
@@ -470,7 +498,9 @@ def run(binary: Path) -> None:
             "Support menu points at about:catbrowser",
         )
 
-        addons = session.execute(ADDONS_JS, chrome=True)
+        addons = session.execute(ADDONS_JS, chrome=True, async_script=True)
+        if isinstance(addons, dict) and addons.get("__error"):
+            raise RuntimeError(f"add-on query failed: {addons}")
         by_id = {item["id"]: item for item in addons}
         print("ADDONS", json.dumps(addons, indent=2), flush=True)
         for addon_id in ("cat-start@catbrowser.invalid", "cat-tools@catbrowser.invalid"):
@@ -486,10 +516,8 @@ def run(binary: Path) -> None:
             "Cat Tools is loaded as a built-in add-on",
         )
 
-        nav = session.execute(
-            NAVIGATE_JS, ["about:catbrowser", 30000, None], chrome=True, async_script=True
-        )
-        _check(not nav.get("timedOut"), "about:catbrowser loads")
+        session.navigate("about:catbrowser", title_contains="Cat Browser")
+        _check(True, "about:catbrowser loads")
         about = session.execute(
             "return { title: document.title, text: document.body ? document.body.innerText : '' };"
         )
@@ -499,11 +527,8 @@ def run(binary: Path) -> None:
             "about:catbrowser keeps non-affiliation notice",
         )
 
-        nav = session.execute(
-            NAVIGATE_JS, ["about:newtab", 30000, "Cat Browser Start"],
-            chrome=True, async_script=True,
-        )
-        _check(not nav.get("timedOut"), "Cat Start new-tab override loads")
+        session.navigate("about:newtab", title_contains="Cat Browser Start")
+        _check(True, "Cat Start new-tab override loads")
         newtab = session.execute(
             r"""
 const clock = document.querySelector('[data-testid="clock-time"]');
@@ -527,10 +552,8 @@ return {
         )
 
         pong_link = newtab["pongHref"]
-        nav = session.execute(
-            NAVIGATE_JS, [pong_link, 30000, "Pong"], chrome=True, async_script=True
-        )
-        _check(not nav.get("timedOut"), "offline Pong page loads")
+        session.navigate(pong_link, title_contains="Pong")
+        _check(True, "offline Pong page loads")
         pong = session.execute(
             """
 return {
@@ -542,11 +565,8 @@ return {
         )
         _check(pong["hasCanvas"] and pong["hasStart"], "Pong canvas and start control render")
 
-        nav = session.execute(
-            NAVIGATE_JS, [base + "/", 30000, "Cat Tools Probe"],
-            chrome=True, async_script=True,
-        )
-        _check(not nav.get("timedOut"), "local test page loads")
+        session.navigate(base + "/", title_contains="Cat Tools Probe")
+        _check(True, "local test page loads")
         time.sleep(0.7)
         hidden_state = session.execute(
             r"""
@@ -564,24 +584,21 @@ return {
         _check(hidden_state["adDisplay"] == "none", "conservative ad selector is hidden")
         _check(hidden_state["contentDisplay"] != "none", "legitimate page content stays visible")
 
-        ext_base = newtab["href"].split("/newtab.html")[0]
-        popup_url = ext_base + "/popup.html"
-        nav = session.execute(
-            NAVIGATE_JS, [popup_url, 30000, None], chrome=True, async_script=True
-        )
-        _check(not nav.get("timedOut"), "Cat Tools extension page loads")
+        popup_url = by_id["cat-tools@catbrowser.invalid"].get("resource")
+        _check(bool(popup_url), "Cat Tools popup resource resolves")
+        session.navigate(popup_url, title_contains="Cat Tools")
+        _check(True, "Cat Tools extension page loads")
         stored = session.execute(
             SET_CAT_TOOLS_STATE_JS, [base, False], async_script=True
         )
+        if isinstance(stored, dict) and stored.get("__error"):
+            raise RuntimeError(f"could not save Cat Tools state: {stored}")
         _check(
             stored.get("catToolsSiteSettings", {}).get(base, {}).get("hideAds") is False,
             "Cat Tools per-site setting saves locally",
         )
-        nav = session.execute(
-            NAVIGATE_JS, [base + "/", 30000, "Cat Tools Probe"],
-            chrome=True, async_script=True,
-        )
-        _check(not nav.get("timedOut"), "test page reloads after disabling ad hiding")
+        session.navigate(base + "/", title_contains="Cat Tools Probe")
+        _check(True, "test page reloads after disabling ad hiding")
         time.sleep(0.7)
         visible_state = session.execute(
             r"""

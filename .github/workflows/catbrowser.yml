@@ -73,10 +73,13 @@ jobs:
     name: Build browser and Cat Browser AppImage
     # Builds are expensive, so run them only for manual dispatches or version
     # tags (release job publishes tagged builds). Pushes/PRs run checks only.
+    # Rebuilds after the first cached build are incremental and much faster.
+    # Set the repository variable CATBROWSER_RUNNER to a larger runner label
+    # (for example ubuntu-24.04-16core) to compile from scratch faster.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     needs: checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    runs-on: ${{ vars.CATBROWSER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -123,13 +126,29 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: make bootstrap
 
+      - name: Compute build cache key
+        id: cache-key
+        run: |
+          KEY="catbrowser-obj-v2-${RUNNER_OS}-${{ hashFiles('Makefile', 'patches/**', 'scripts/patch.sh', 'catbrowser/overlay/mozconfig', 'catbrowser/overlay/browser/branding/catbrowser/configure.sh', 'catbrowser/overlay/browser/moz.configure', 'catbrowser/overlay/toolkit/moz.configure') }}"
+          echo "key=$KEY" >> "$GITHUB_OUTPUT"
+          echo "Cache key: $KEY"
+
+      - name: Restore compiled object cache
+        id: obj-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: librewolf-162.0.1-1/obj-x86_64-pc-linux-gnu
+          key: ${{ steps.cache-key.outputs.key }}
+
       - name: Apply Cat Browser overlay
         run: python3 catbrowser/scripts/apply_overlay.py apply
 
       - name: Build Cat Browser
         run: |
           cd librewolf-162.0.1-1
-          ./mach build --jobs 2
+          JOBS="$(nproc)"
+          echo "Building with --jobs $JOBS"
+          ./mach build --jobs "$JOBS"
 
       - name: Verify compiled Cat Browser binary
         run: |
@@ -138,6 +157,14 @@ jobs:
           VERSION_OUT="$(timeout 60 env MOZ_HEADLESS=1 "$BIN" --version 2>&1)"
           printf '%s\n' "$VERSION_OUT"
           printf '%s\n' "$VERSION_OUT" | grep -Eq 'Cat Browser|162\.0\.1'
+
+      - name: Save compiled object cache
+        if: success() && steps.obj-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: librewolf-162.0.1-1/obj-x86_64-pc-linux-gnu
+          key: ${{ steps.cache-key.outputs.key }}
 
       - name: Runtime smoke test
         run: python3 catbrowser/tests/runtime_smoke.py librewolf-162.0.1-1/obj-x86_64-pc-linux-gnu/dist/bin/catbrowser
